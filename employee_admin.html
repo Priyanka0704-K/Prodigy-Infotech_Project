@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Employee Admin Portal</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,sans-serif;font-size:14px;color:#1a1a1a;background:#f5f5f3;min-height:100vh}
+
+  /* Auth */
+  .auth-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:2rem;background:#f5f5f3}
+  .auth-card{background:#fff;border:1px solid #e5e5e2;border-radius:12px;padding:2rem;width:100%;max-width:360px}
+  .auth-logo{display:flex;align-items:center;gap:8px;margin-bottom:1.5rem}
+  .auth-logo i{font-size:22px;color:#185fa5}
+  .auth-logo span{font-size:16px;font-weight:500}
+  .auth-card h2{font-size:20px;font-weight:500;margin-bottom:4px}
+  .auth-card .sub{font-size:13px;color:#666;margin-bottom:1.5rem}
+  .field{margin-bottom:1rem}
+  .field label{display:block;font-size:12px;color:#555;margin-bottom:4px;font-weight:500}
+  .field input{width:100%;padding:9px 12px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#1a1a1a;font-size:14px;outline:none;transition:border .15s}
+  .field input:focus{border-color:#185fa5;box-shadow:0 0 0 3px rgba(24,95,165,.1)}
+  .err{font-size:12px;color:#c0392b;margin-top:4px;display:none}
+  .btn-primary{width:100%;padding:10px;background:#1a1a1a;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;transition:opacity .15s}
+  .btn-primary:hover{opacity:.85}
+  .hint{font-size:11px;color:#999;text-align:center;margin-top:10px}
+
+  /* Layout */
+  .dashboard{display:none;flex-direction:column;min-height:100vh}
+  .dashboard.visible{display:flex}
+
+  /* Topbar */
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:#fff;border-bottom:1px solid #eee;position:sticky;top:0;z-index:10}
+  .topbar-left{display:flex;align-items:center;gap:8px}
+  .topbar-left i{font-size:20px;color:#185fa5}
+  .topbar-left span{font-size:15px;font-weight:500}
+  .topbar-right{display:flex;align-items:center;gap:10px}
+  .admin-badge{font-size:11px;background:#e6f1fb;color:#0c447c;border-radius:20px;padding:3px 10px;font-weight:500}
+  .btn-logout{display:flex;align-items:center;gap:5px;font-size:12px;color:#555;border:1px solid #ddd;background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;transition:background .15s}
+  .btn-logout:hover{background:#f5f5f3}
+
+  /* Stats */
+  .stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px 20px;background:#f5f5f3;border-bottom:1px solid #eee}
+  .stat{background:#fff;border-radius:8px;padding:12px 14px;border:1px solid #eee}
+  .stat-label{font-size:11px;color:#888;margin-bottom:3px;font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+  .stat-val{font-size:22px;font-weight:500}
+
+  /* Toolbar */
+  .toolbar{display:flex;align-items:center;gap:8px;padding:12px 20px;background:#fff;border-bottom:1px solid #eee;flex-wrap:wrap}
+  .search-wrap{position:relative;flex:1;min-width:180px}
+  .search-wrap i{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:15px;color:#aaa;pointer-events:none}
+  .search-wrap input{width:100%;padding:8px 12px 8px 32px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#1a1a1a;font-size:13px;outline:none;transition:border .15s}
+  .search-wrap input:focus{border-color:#185fa5}
+  select.filter{padding:8px 12px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#1a1a1a;font-size:13px;cursor:pointer;outline:none}
+  select.filter:focus{border-color:#185fa5}
+  .btn-add{display:flex;align-items:center;gap:5px;padding:8px 14px;background:#1a1a1a;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;transition:opacity .15s}
+  .btn-add:hover{opacity:.85}
+  .btn-add i{font-size:15px}
+
+  /* Table */
+  .table-wrap{flex:1;overflow:auto;padding:16px 20px}
+  table{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border-radius:10px;overflow:hidden;border:1px solid #eee}
+  thead th{text-align:left;padding:10px 14px;font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid #eee;background:#fafaf9;white-space:nowrap}
+  tbody tr{border-bottom:1px solid #f0f0ee;transition:background .12s}
+  tbody tr:last-child{border-bottom:none}
+  tbody tr:hover{background:#fafaf9}
+  tbody td{padding:11px 14px;vertical-align:middle}
+  .avatar{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;margin-right:10px;flex-shrink:0}
+  .name-cell{display:flex;align-items:center}
+  .name-cell .name{font-weight:500;font-size:13px}
+  .name-cell .started{font-size:11px;color:#999;margin-top:1px}
+  .badge{display:inline-block;font-size:11px;padding:3px 9px;border-radius:20px;font-weight:500}
+  .dept-Engineering{background:#e6f1fb;color:#0c447c}
+  .dept-Marketing{background:#faeeda;color:#633806}
+  .dept-Sales{background:#eaf3de;color:#27500a}
+  .dept-HR{background:#fbeaf0;color:#72243e}
+  .dept-Finance{background:#eeedfe;color:#3c3489}
+  .dept-Design{background:#e1f5ee;color:#085041}
+  .dept-Operations{background:#fcebeb;color:#791f1f}
+  .st-Active{background:#eaf3de;color:#3b6d11}
+  .st-Inactive{background:#f1efe8;color:#5f5e5a}
+  .st-OnLeave{background:#faeeda;color:#854f0b}
+  .role-txt{color:#666}
+  .email-txt{color:#185fa5}
+  .phone-txt{color:#666}
+  .salary-txt{font-weight:500}
+  .actions{display:flex;gap:4px}
+  .btn-icon{border:none;background:transparent;cursor:pointer;padding:6px;border-radius:7px;color:#888;font-size:16px;display:flex;align-items:center;transition:all .12s}
+  .btn-icon:hover{background:#f0f0ee;color:#1a1a1a}
+  .btn-icon.del:hover{color:#c0392b;background:#fdecea}
+  .empty-state{text-align:center;padding:4rem;color:#aaa}
+  .empty-state i{font-size:40px;display:block;margin-bottom:10px;opacity:.4}
+  .empty-state p{font-size:14px}
+
+  /* Modal */
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);align-items:center;justify-content:center;z-index:100;padding:1rem}
+  .modal-bg.open{display:flex}
+  .modal{background:#fff;border-radius:12px;border:1px solid #e5e5e2;width:100%;max-width:500px;max-height:90vh;overflow-y:auto}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #eee;position:sticky;top:0;background:#fff;z-index:1}
+  .modal-head h3{font-size:15px;font-weight:500}
+  .modal-body{padding:20px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .form-grid .span2{grid-column:span 2}
+  .field-m{display:flex;flex-direction:column;gap:4px}
+  .field-m label{font-size:12px;color:#555;font-weight:500}
+  .field-m input,.field-m select{padding:9px 11px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#1a1a1a;font-size:13px;outline:none;transition:border .15s}
+  .field-m input:focus,.field-m select:focus{border-color:#185fa5;box-shadow:0 0 0 2px rgba(24,95,165,.1)}
+  .field-m .verr{font-size:11px;color:#c0392b;display:none}
+  .field-m.invalid input,.field-m.invalid select{border-color:#c0392b}
+  .field-m.invalid .verr{display:block}
+  .modal-foot{display:flex;gap:8px;justify-content:flex-end;padding:14px 20px;border-top:1px solid #eee;position:sticky;bottom:0;background:#fff}
+  .btn-cancel{padding:9px 16px;border:1px solid #ddd;background:#fff;border-radius:8px;font-size:13px;cursor:pointer;color:#1a1a1a;transition:background .12s}
+  .btn-cancel:hover{background:#f5f5f3}
+  .btn-save{padding:9px 18px;background:#1a1a1a;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;transition:opacity .12s}
+  .btn-save:hover{opacity:.85}
+
+  /* Confirm */
+  .confirm-card{background:#fff;border-radius:12px;border:1px solid #e5e5e2;padding:28px 24px;max-width:320px;width:100%;text-align:center}
+  .confirm-card .confirm-icon{font-size:36px;color:#c0392b;display:block;margin-bottom:12px}
+  .confirm-card h3{font-size:16px;font-weight:500;margin-bottom:6px}
+  .confirm-card p{font-size:13px;color:#666;margin-bottom:22px;line-height:1.5}
+  .confirm-btns{display:flex;gap:8px;justify-content:center}
+  .btn-del{padding:9px 18px;background:#fdecea;color:#c0392b;border:1px solid #f5c6c3;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;transition:opacity .12s}
+  .btn-del:hover{opacity:.85}
+
+  /* Toast */
+  .toast{position:fixed;bottom:24px;right:24px;background:#fff;border:1px solid #eee;border-radius:8px;padding:11px 16px;font-size:13px;display:flex;align-items:center;gap:8px;transform:translateY(60px);opacity:0;transition:all .25s;z-index:200;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+  .toast.show{transform:none;opacity:1}
+  .toast.success i{color:#3b6d11}
+  .toast.danger i{color:#c0392b}
+
+  @media(max-width:600px){
+    .stats-bar{grid-template-columns:1fr 1fr}
+    .form-grid{grid-template-columns:1fr}
+    .form-grid .span2{grid-column:span 1}
+    .topbar-left span{display:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- Login -->
+<div class="auth-wrap" id="login-screen">
+  <div class="auth-card">
+    <div class="auth-logo"><i class="ti ti-building-office-2"></i><span>Employee Admin Portal</span></div>
+    <h2>Sign in</h2>
+    <p class="sub">Access the HR management dashboard</p>
+    <div class="field">
+      <label>Username</label>
+      <input type="text" id="u-user" placeholder="admin" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
+      <div class="err" id="u-err">Invalid username or password.</div>
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="u-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Sign in</button>
+    <p class="hint">Demo credentials: admin / admin123</p>
+  </div>
+</div>
+
+<!-- Dashboard -->
+<div class="dashboard" id="dashboard">
+  <div class="topbar">
+    <div class="topbar-left"><i class="ti ti-building-office-2"></i><span>Employee Admin Portal</span></div>
+    <div class="topbar-right">
+      <span class="admin-badge"><i class="ti ti-shield-check" style="font-size:11px;vertical-align:-1px"></i> Administrator</span>
+      <button class="btn-logout" onclick="doLogout()"><i class="ti ti-logout"></i> Sign out</button>
+    </div>
+  </div>
+
+  <div class="stats-bar" id="stats-bar"></div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <i class="ti ti-search"></i>
+      <input type="text" id="search-inp" placeholder="Search by name, email, role, or department…" oninput="renderTable()">
+    </div>
+    <select class="filter" id="filter-dept" onchange="renderTable()"><option value="">All departments</option></select>
+    <select class="filter" id="filter-status" onchange="renderTable()">
+      <option value="">All statuses</option>
+      <option>Active</option><option>Inactive</option><option>On Leave</option>
+    </select>
+    <button class="btn-add" onclick="openModal()"><i class="ti ti-plus"></i> Add employee</button>
+  </div>
+
+  <div class="table-wrap">
+    <table id="emp-table">
+      <thead>
+        <tr>
+          <th>Employee</th><th>Department</th><th>Role</th><th>Email</th>
+          <th>Phone</th><th>Salary</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="emp-tbody"></tbody>
+    </table>
+    <div class="empty-state" id="empty-state" style="display:none">
+      <i class="ti ti-users-off"></i><p>No employees match your search.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modal-title">Add employee</h3>
+      <button class="btn-icon" onclick="closeModal()" aria-label="Close"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field-m">
+          <label>First name *</label>
+          <input id="f-first" placeholder="Jane">
+          <span class="verr">First name is required.</span>
+        </div>
+        <div class="field-m">
+          <label>Last name *</label>
+          <input id="f-last" placeholder="Smith">
+          <span class="verr">Last name is required.</span>
+        </div>
+        <div class="field-m span2">
+          <label>Email address *</label>
+          <input id="f-email" type="email" placeholder="jane.smith@company.com">
+          <span class="verr">A valid email address is required.</span>
+        </div>
+        <div class="field-m">
+          <label>Phone *</label>
+          <input id="f-phone" placeholder="+1 555 000 0000">
+          <span class="verr">Phone number is required.</span>
+        </div>
+        <div class="field-m">
+          <label>Department *</label>
+          <select id="f-dept">
+            <option value="">Select department…</option>
+            <option>Engineering</option><option>Marketing</option><option>Sales</option>
+            <option>HR</option><option>Finance</option><option>Design</option><option>Operations</option>
+          </select>
+          <span class="verr">Please select a department.</span>
+        </div>
+        <div class="field-m span2">
+          <label>Job role *</label>
+          <input id="f-role" placeholder="e.g. Software Engineer">
+          <span class="verr">Job role is required.</span>
+        </div>
+        <div class="field-m">
+          <label>Salary (USD) *</label>
+          <input id="f-salary" type="number" placeholder="75000" min="1">
+          <span class="verr">Salary must be greater than 0.</span>
+        </div>
+        <div class="field-m">
+          <label>Status</label>
+          <select id="f-status">
+            <option>Active</option><option>Inactive</option><option>On Leave</option>
+          </select>
+        </div>
+        <div class="field-m">
+          <label>Start date *</label>
+          <input id="f-date" type="date">
+          <span class="verr">Start date is required.</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveEmployee()">Save employee</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirm -->
+<div class="modal-bg" id="confirm-bg">
+  <div class="confirm-card">
+    <i class="ti ti-alert-triangle confirm-icon"></i>
+    <h3>Delete employee?</h3>
+    <p id="confirm-msg">This action cannot be undone.</p>
+    <div class="confirm-btns">
+      <button class="btn-cancel" onclick="closeConfirm()">Cancel</button>
+      <button class="btn-del" onclick="confirmDelete()"><i class="ti ti-trash" style="font-size:13px;vertical-align:-1px"></i> Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"><i class="ti ti-check" id="toast-icon"></i><span id="toast-msg"></span></div>
+
+<script>
+const USERS = [{ u: 'admin', p: 'admin123' }];
+
+let employees = [
+  { id:1, first:'Aisha',  last:'Patel',    email:'a.patel@company.com',    phone:'+1 415 555 0101', dept:'Engineering', role:'Senior Engineer',    salary:120000, status:'Active',   date:'2021-03-15' },
+  { id:2, first:'Marcus', last:'Johnson',  email:'m.johnson@company.com',  phone:'+1 212 555 0202', dept:'Marketing',   role:'Brand Manager',      salary:88000,  status:'Active',   date:'2020-07-01' },
+  { id:3, first:'Lin',    last:'Chen',     email:'l.chen@company.com',     phone:'+1 310 555 0303', dept:'Design',      role:'UX Lead',            salary:105000, status:'On Leave', date:'2019-11-20' },
+  { id:4, first:'Daniel', last:'Torres',   email:'d.torres@company.com',   phone:'+1 512 555 0404', dept:'Sales',       role:'Account Executive',  salary:72000,  status:'Active',   date:'2022-01-10' },
+  { id:5, first:'Sophie', last:'Müller',   email:'s.muller@company.com',   phone:'+49 30 555 0505', dept:'Finance',     role:'Financial Analyst',  salary:93000,  status:'Active',   date:'2021-09-05' },
+  { id:6, first:'James',  last:'Okafor',   email:'j.okafor@company.com',   phone:'+1 404 555 0606', dept:'HR',          role:'HR Generalist',      salary:67000,  status:'Inactive', date:'2020-04-22' },
+  { id:7, first:'Priya',  last:'Sharma',   email:'p.sharma@company.com',   phone:'+91 98765 43210', dept:'Engineering', role:'Backend Engineer',   salary:110000, status:'Active',   date:'2023-02-14' },
+  { id:8, first:'Carlos', last:'Rivera',   email:'c.rivera@company.com',   phone:'+1 786 555 0707', dept:'Operations',  role:'Operations Manager', salary:95000,  status:'Active',   date:'2018-06-30' },
+];
+let nextId = 9;
+let editId = null;
+let deleteId = null;
+
+const avatarPalettes = [
+  { bg:'#e6f1fb', color:'#0c447c' },
+  { bg:'#faeeda', color:'#633806' },
+  { bg:'#eaf3de', color:'#27500a' },
+  { bg:'#fbeaf0', color:'#72243e' },
+  { bg:'#eeedfe', color:'#3c3489' },
+  { bg:'#e1f5ee', color:'#085041' },
+];
+
+function initials(f, l) { return (f[0] + l[0]).toUpperCase(); }
+function palette(name) { let h = 0; for (const c of name) h += c.charCodeAt(0); return avatarPalettes[h % avatarPalettes.length]; }
+
+function doLogin() {
+  const u = document.getElementById('u-user').value.trim();
+  const p = document.getElementById('u-pass').value;
+  const err = document.getElementById('u-err');
+  if (USERS.find(x => x.u === u && x.p === p)) {
+    err.style.display = 'none';
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('dashboard').classList.add('visible');
+    renderStats(); renderDepts(); renderTable();
+  } else {
+    err.style.display = 'block';
+  }
+}
+
+function doLogout() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('dashboard').classList.remove('visible');
+  document.getElementById('u-user').value = '';
+  document.getElementById('u-pass').value = '';
+}
+
+function renderStats() {
+  const total = employees.length;
+  const active = employees.filter(e => e.status === 'Active').length;
+  const depts = new Set(employees.map(e => e.dept)).size;
+  const avg = total ? Math.round(employees.reduce((a, e) => a + e.salary, 0) / total) : 0;
+  document.getElementById('stats-bar').innerHTML = `
+    <div class="stat"><div class="stat-label">Total employees</div><div class="stat-val">${total}</div></div>
+    <div class="stat"><div class="stat-label">Active</div><div class="stat-val" style="color:#3b6d11">${active}</div></div>
+    <div class="stat"><div class="stat-label">Departments</div><div class="stat-val">${depts}</div></div>
+    <div class="stat"><div class="stat-label">Avg salary</div><div class="stat-val">$${avg.toLocaleString()}</div></div>`;
+}
+
+function renderDepts() {
+  const sel = document.getElementById('filter-dept');
+  const curr = sel.value;
+  const depts = [...new Set(employees.map(e => e.dept))].sort();
+  sel.innerHTML = '<option value="">All departments</option>' + depts.map(d => `<option${d === curr ? ' selected' : ''}>${d}</option>`).join('');
+}
+
+function renderTable() {
+  const q = document.getElementById('search-inp').value.toLowerCase();
+  const dept = document.getElementById('filter-dept').value;
+  const status = document.getElementById('filter-status').value;
+  const rows = employees.filter(e => {
+    const match = !q || (e.first + ' ' + e.last).toLowerCase().includes(q) || e.email.toLowerCase().includes(q) || e.dept.toLowerCase().includes(q) || e.role.toLowerCase().includes(q);
+    return match && (!dept || e.dept === dept) && (!status || e.status === status);
+  });
+  const tbody = document.getElementById('emp-tbody');
+  const empty = document.getElementById('empty-state');
+  const table = document.getElementById('emp-table');
+  if (!rows.length) { tbody.innerHTML = ''; table.style.display = 'none'; empty.style.display = 'block'; return; }
+  table.style.display = 'table'; empty.style.display = 'none';
+  tbody.innerHTML = rows.map(e => {
+    const pal = palette(e.first + e.last);
+    const stKey = 'st-' + e.status.replace(' ', '');
+    return `<tr>
+      <td><div class="name-cell">
+        <div class="avatar" style="background:${pal.bg};color:${pal.color}">${initials(e.first, e.last)}</div>
+        <div><div class="name">${e.first} ${e.last}</div><div class="started">Since ${e.date}</div></div>
+      </div></td>
+      <td><span class="badge dept-${e.dept}">${e.dept}</span></td>
+      <td class="role-txt">${e.role}</td>
+      <td class="email-txt">${e.email}</td>
+      <td class="phone-txt">${e.phone}</td>
+      <td class="salary-txt">$${e.salary.toLocaleString()}</td>
+      <td><span class="badge ${stKey}">${e.status}</span></td>
+      <td><div class="actions">
+        <button class="btn-icon" onclick="openModal(${e.id})" title="Edit employee"><i class="ti ti-edit"></i></button>
+        <button class="btn-icon del" onclick="openConfirm(${e.id})" title="Delete employee"><i class="ti ti-trash"></i></button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function openModal(id = null) {
+  editId = id;
+  document.getElementById('modal-title').textContent = id ? 'Edit employee' : 'Add employee';
+  const fields = ['first','last','email','phone','dept','role','salary','status','date'];
+  fields.forEach(f => document.getElementById('f-' + f).value = '');
+  document.getElementById('f-status').value = 'Active';
+  if (id) {
+    const e = employees.find(x => x.id === id);
+    if (e) fields.forEach(f => { document.getElementById('f-' + f).value = e[f] ?? ''; });
+  }
+  document.querySelectorAll('.field-m').forEach(f => f.classList.remove('invalid'));
+  document.getElementById('modal-bg').classList.add('open');
+}
+function closeModal() { document.getElementById('modal-bg').classList.remove('open'); editId = null; }
+
+function validate() {
+  let ok = true;
+  const checks = {
+    first:  v => v.trim().length > 0,
+    last:   v => v.trim().length > 0,
+    email:  v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()),
+    phone:  v => v.trim().length > 0,
+    dept:   v => v.trim().length > 0,
+    role:   v => v.trim().length > 0,
+    salary: v => parseFloat(v) > 0,
+    date:   v => v.trim().length > 0,
+  };
+  Object.entries(checks).forEach(([f, fn]) => {
+    const el = document.getElementById('f-' + f);
+    const wrap = el.closest('.field-m');
+    if (!fn(el.value)) { wrap.classList.add('invalid'); ok = false; }
+    else wrap.classList.remove('invalid');
+  });
+  return ok;
+}
+
+function saveEmployee() {
+  if (!validate()) return;
+  const get = f => document.getElementById('f-' + f).value.trim();
+  const emp = { first: get('first'), last: get('last'), email: get('email'), phone: get('phone'), dept: get('dept'), role: get('role'), salary: parseFloat(get('salary')), status: get('status'), date: get('date') };
+  if (editId) {
+    const idx = employees.findIndex(e => e.id === editId);
+    employees[idx] = { ...employees[idx], ...emp };
+    showToast('Employee updated successfully.', 'success');
+  } else {
+    employees.push({ id: nextId++, ...emp });
+    showToast('Employee added successfully.', 'success');
+  }
+  closeModal();
+  renderStats(); renderDepts(); renderTable();
+}
+
+function openConfirm(id) {
+  deleteId = id;
+  const e = employees.find(x => x.id === id);
+  document.getElementById('confirm-msg').textContent = `Delete ${e.first} ${e.last}? This action cannot be undone.`;
+  document.getElementById('confirm-bg').classList.add('open');
+}
+function closeConfirm() { document.getElementById('confirm-bg').classList.remove('open'); deleteId = null; }
+function confirmDelete() {
+  const e = employees.find(x => x.id === deleteId);
+  employees = employees.filter(x => x.id !== deleteId);
+  closeConfirm();
+  showToast(`${e.first} ${e.last} was deleted.`, 'danger');
+  renderStats(); renderDepts(); renderTable();
+}
+
+let toastTimer;
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  const icon = document.getElementById('toast-icon');
+  icon.className = 'ti ' + (type === 'success' ? 'ti-check' : 'ti-trash');
+  t.className = 'toast ' + type + ' show';
+  document.getElementById('toast-msg').textContent = msg;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Close modals on background click
+document.getElementById('modal-bg').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+document.getElementById('confirm-bg').addEventListener('click', e => { if (e.target === e.currentTarget) closeConfirm(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auth System</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-page:       #F0F2F5;
+    --bg-card:       #FFFFFF;
+    --bg-input:      #F7F8FA;
+    --bg-secondary:  #F0F2F5;
+    --text-primary:  #111827;
+    --text-secondary:#6B7280;
+    --text-muted:    #9CA3AF;
+    --border:        rgba(0,0,0,0.09);
+    --border-focus:  #185FA5;
+    --accent:        #185FA5;
+    --accent-hover:  #0C447C;
+    --accent-light:  #E6F1FB;
+    --radius-sm:     6px;
+    --radius-md:     10px;
+    --radius-lg:     14px;
+    --radius-xl:     18px;
+    --shadow-card:   0 1px 3px rgba(0,0,0,.07), 0 4px 16px rgba(0,0,0,.06);
+    --shadow-input:  0 0 0 3px rgba(24,95,165,.15);
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Menlo', 'Consolas', monospace;
+    --role-admin-bg: #FAEEDA; --role-admin-text: #633806;
+    --role-editor-bg:#E1F5EE; --role-editor-text:#085041;
+    --role-viewer-bg:#EEEDFE; --role-viewer-text:#26215C;
+    --error-bg: #FCEBEB; --error-text: #A32D2D; --error-border: #F7C1C1;
+    --success-bg:#EAF3DE;--success-text:#3B6D11;--success-border:#C0DD97;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg-page);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-card);
+    padding: 2rem 2rem 2.25rem;
+    width: 100%;
+    max-width: 420px;
+    border: 0.5px solid var(--border);
+  }
+
+  /* ── Page title inside card ── */
+  .page-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -.02em;
+    margin-bottom: .3rem;
+  }
+  .page-sub {
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    margin-bottom: 1.6rem;
+  }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex;
+    background: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    padding: 3px;
+    margin-bottom: 1.5rem;
+    gap: 3px;
+  }
+  .tab {
+    flex: 1; padding: 8px 12px;
+    font-size: 13.5px; font-weight: 500;
+    border: none; background: transparent;
+    color: var(--text-secondary);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .15s;
+    font-family: var(--font);
+  }
+  .tab:hover { color: var(--text-primary); }
+  .tab.active {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    box-shadow: 0 1px 4px rgba(0,0,0,.10);
+  }
+
+  /* ── Fields ── */
+  .field { margin-bottom: 1rem; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  label {
+    display: block;
+    font-size: 13px; font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+  }
+  input[type="text"],
+  input[type="email"],
+  input[type="password"] {
+    width: 100%;
+    padding: 9px 12px;
+    font-size: 14px;
+    font-family: var(--font);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:hover { border-color: rgba(0,0,0,.18); }
+  input:focus { border-color: var(--border-focus); box-shadow: var(--shadow-input); background: #fff; }
+  input::placeholder { color: var(--text-muted); }
+
+  .pw-wrap { position: relative; }
+  .pw-wrap input { padding-right: 40px; }
+  .pw-toggle {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer; padding: 4px;
+    color: var(--text-muted); font-size: 17px; display: flex; align-items: center;
+    transition: color .15s;
+  }
+  .pw-toggle:hover { color: var(--text-secondary); }
+
+  .strength-track {
+    height: 4px; border-radius: 2px;
+    background: var(--bg-secondary);
+    margin-top: 7px; overflow: hidden;
+  }
+  .strength-fill { height: 100%; border-radius: 2px; width: 0; transition: width .3s, background .3s; }
+  .strength-label { font-size: 11px; margin-top: 4px; color: var(--text-muted); }
+
+  .role-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  .role-pill {
+    padding: 5px 16px; border-radius: 20px; font-size: 12.5px; font-weight: 500;
+    border: 1px solid var(--border); background: var(--bg-secondary);
+    color: var(--text-secondary); cursor: pointer;
+    transition: all .15s; font-family: var(--font);
+  }
+  .role-pill:hover { border-color: var(--accent); color: var(--accent); }
+  .role-pill.selected { background: var(--accent-light); border-color: #85B7EB; color: var(--accent); }
+
+  .btn-primary {
+    width: 100%; padding: 10px;
+    background: var(--accent); color: #fff;
+    border: none; border-radius: var(--radius-md);
+    font-size: 14px; font-weight: 600;
+    font-family: var(--font);
+    cursor: pointer; margin-top: .875rem;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    transition: background .15s, transform .1s;
+  }
+  .btn-primary:hover  { background: var(--accent-hover); }
+  .btn-primary:active { transform: scale(.98); }
+
+  .msg-box {
+    border-radius: var(--radius-md);
+    padding: 9px 12px;
+    font-size: 13px;
+    display: flex; align-items: flex-start; gap: 8px;
+    margin-bottom: 1rem; line-height: 1.5;
+  }
+  .msg-box.error   { background: var(--error-bg);   color: var(--error-text);   border: 1px solid var(--error-border); }
+  .msg-box.success { background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border); }
+
+  .divider {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--text-muted); font-size: 12px;
+    margin: 1.25rem 0;
+  }
+  .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .demo-stack { display: flex; flex-direction: column; gap: 6px; }
+  .demo-btn {
+    width: 100%; padding: 8px 12px;
+    background: var(--bg-secondary); border: 1px solid var(--border);
+    border-radius: var(--radius-md); font-size: 12.5px;
+    color: var(--text-secondary); text-align: left; cursor: pointer;
+    transition: background .15s, border-color .15s; font-family: var(--font);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .demo-btn:hover { background: var(--accent-light); border-color: #85B7EB; }
+  .demo-btn strong { color: var(--text-primary); font-weight: 600; }
+
+  /* ══ DASHBOARD ══ */
+  .dashboard { display: none; }
+
+  .dash-header {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .user-badge { display: flex; align-items: center; gap: 11px; }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--accent-light);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; color: var(--accent);
+    flex-shrink: 0;
+  }
+  .user-name  { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+  .role-tag {
+    display: inline-block; padding: 2px 10px;
+    border-radius: 12px; font-size: 11px; font-weight: 600; margin-top: 2px;
+  }
+  .role-tag.admin  { background: var(--role-admin-bg);  color: var(--role-admin-text); }
+  .role-tag.editor { background: var(--role-editor-bg); color: var(--role-editor-text); }
+  .role-tag.viewer { background: var(--role-viewer-bg); color: var(--role-viewer-text); }
+
+  .btn-logout {
+    padding: 7px 14px; background: transparent;
+    border: 1px solid var(--border); border-radius: var(--radius-md);
+    font-size: 13px; font-weight: 500; color: var(--text-secondary);
+    cursor: pointer; font-family: var(--font);
+    transition: background .15s, border-color .15s;
+  }
+  .btn-logout:hover { background: #FEE2E2; border-color: #FCA5A5; color: #991B1B; }
+
+  .welcome-msg { font-size: 21px; font-weight: 700; color: var(--text-primary); margin-bottom: .25rem; }
+  .welcome-sub { font-size: 13.5px; color: var(--text-secondary); margin-bottom: 1.4rem; }
+
+  .routes-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px; margin-bottom: 1.4rem;
+  }
+  .route-card {
+    border: 1px solid var(--border); border-radius: var(--radius-md);
+    padding: .875rem 1rem; background: var(--bg-secondary); transition: all .15s;
+  }
+  .route-card.accessible { cursor: pointer; }
+  .route-card.accessible:hover {
+    border-color: var(--accent); background: var(--bg-card);
+    box-shadow: 0 2px 8px rgba(24,95,165,.1); transform: translateY(-1px);
+  }
+  .route-card.locked { opacity: .42; cursor: not-allowed; }
+  .route-icon {
+    width: 32px; height: 32px; border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; margin-bottom: 9px;
+  }
+  .route-name { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+  .route-desc { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; }
+  .lock-chip  {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10.5px; color: var(--text-muted); margin-top: 5px;
+  }
+
+  .session-info {
+    background: var(--bg-secondary); border-radius: var(--radius-md);
+    padding: .7rem 1rem; font-size: 12px; color: var(--text-secondary);
+    display: flex; align-items: center; gap: 9px; border: 1px solid var(--border);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #1D9E75; flex-shrink: 0; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .token-code { font-family: var(--font-mono); font-size: 11px; background: rgba(0,0,0,.06); padding: 2px 6px; border-radius: 4px; }
+
+  .footer { margin-top: 1.2rem; font-size: 11.5px; color: var(--text-muted); text-align: center; }
+  .footer a { color: var(--accent); text-decoration: none; }
+  .footer a:hover { text-decoration: underline; }
+
+  @media(max-width:480px) {
+    .card { padding: 1.5rem 1.25rem; }
+    .routes-grid { grid-template-columns: 1fr 1fr; }
+    .row-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════ AUTH CARD ══════════ -->
+<div class="card" id="auth-card">
+
+  <div class="page-title" id="form-title">Welcome back</div>
+  <div class="page-sub"   id="form-sub">Sign in to your account to continue.</div>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-login"    onclick="switchTab('login')">Sign in</button>
+    <button class="tab"        id="tab-register" onclick="switchTab('register')">Create account</button>
+  </div>
+
+  <div id="msg-area"></div>
+
+  <!-- Login -->
+  <div id="login-form">
+    <div class="field">
+      <label for="l-email">Email address</label>
+      <input type="email" id="l-email" placeholder="you@example.com" autocomplete="email">
+    </div>
+    <div class="field">
+      <label for="l-pass">Password</label>
+      <div class="pw-wrap">
+        <input type="password" id="l-pass" placeholder="Your password" autocomplete="current-password">
+        <button class="pw-toggle" onclick="togglePw('l-pass',this)" aria-label="Toggle password">👁️</button>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Sign in →</button>
+
+    <div class="divider">or try a demo account</div>
+
+    <div class="demo-stack">
+      <button class="demo-btn" onclick="fillDemo('admin@demo.com','Admin123!')">
+        <span><strong>Admin</strong> &nbsp;·&nbsp; admin@demo.com</span>
+        <span>Admin123!</span>
+      </button>
+      <button class="demo-btn" onclick="fillDemo('editor@demo.com','Editor123!')">
+        <span><strong>Editor</strong> &nbsp;·&nbsp; editor@demo.com</span>
+        <span>Editor123!</span>
+      </button>
+      <button class="demo-btn" onclick="fillDemo('viewer@demo.com','Viewer123!')">
+        <span><strong>Viewer</strong> &nbsp;·&nbsp; viewer@demo.com</span>
+        <span>Viewer123!</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Register -->
+  <div id="register-form" style="display:none">
+    <div class="row-2" style="margin-bottom:1rem">
+      <div class="field" style="margin-bottom:0">
+        <label for="r-fname">First name</label>
+        <input type="text" id="r-fname" placeholder="Jane">
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label for="r-lname">Last name</label>
+        <input type="text" id="r-lname" placeholder="Smith">
+      </div>
+    </div>
+    <div class="field">
+      <label for="r-email">Email address</label>
+      <input type="email" id="r-email" placeholder="you@example.com" autocomplete="email">
+    </div>
+    <div class="field">
+      <label for="r-pass">Password</label>
+      <div class="pw-wrap">
+        <input type="password" id="r-pass" placeholder="Create a strong password"
+               oninput="checkStrength(this.value)" autocomplete="new-password">
+        <button class="pw-toggle" onclick="togglePw('r-pass',this)" aria-label="Toggle password">👁️</button>
+      </div>
+      <div class="strength-track"><div class="strength-fill" id="str-fill"></div></div>
+      <div class="strength-label" id="str-label"></div>
+    </div>
+    <div class="field">
+      <label for="r-pass2">Confirm password</label>
+      <div class="pw-wrap">
+        <input type="password" id="r-pass2" placeholder="Repeat password" autocomplete="new-password">
+        <button class="pw-toggle" onclick="togglePw('r-pass2',this)" aria-label="Toggle password">👁️</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Account role</label>
+      <div class="role-pills">
+        <button class="role-pill selected" data-role="viewer"  onclick="selectRole(this)">Viewer</button>
+        <button class="role-pill"          data-role="editor"  onclick="selectRole(this)">Editor</button>
+        <button class="role-pill"          data-role="admin"   onclick="selectRole(this)">Admin</button>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="doRegister()">Create account →</button>
+  </div>
+
+  <div class="footer">By continuing you agree to our <a href="#">Terms</a> &amp; <a href="#">Privacy Policy</a></div>
+</div>
+
+<!-- ══════════ DASHBOARD ══════════ -->
+<div class="card dashboard" id="dashboard-card">
+  <div class="dash-header">
+    <div class="user-badge">
+      <div class="avatar" id="d-avatar"></div>
+      <div>
+        <div class="user-name" id="d-name"></div>
+        <div class="role-tag"  id="d-role-tag"></div>
+      </div>
+    </div>
+    <button class="btn-logout" onclick="doLogout()">Sign out</button>
+  </div>
+
+  <div class="welcome-msg" id="d-welcome"></div>
+  <div class="welcome-sub">Your accessible routes based on your role.</div>
+
+  <div class="routes-grid" id="routes-grid"></div>
+
+  <div class="session-info">
+    <div class="dot"></div>
+    <span>Session active · expires in <strong>30 min</strong> · Token: <span class="token-code" id="d-token"></span></span>
+  </div>
+</div>
+
+<script>
+const ROUTES = [
+  { name:'Dashboard',       desc:'Overview & metrics',  icon:'📊', bg:'#EFF6FF', roles:['viewer','editor','admin'] },
+  { name:'Content editor',  desc:'Create & edit posts', icon:'✏️', bg:'#ECFDF5', roles:['editor','admin'] },
+  { name:'User management', desc:'Manage accounts',     icon:'👥', bg:'#F5F3FF', roles:['admin'] },
+  { name:'Analytics',       desc:'Detailed reports',    icon:'📈', bg:'#FFFBEB', roles:['editor','admin'] },
+  { name:'Settings',        desc:'App configuration',   icon:'⚙️', bg:'#FFF7ED', roles:['admin'] },
+  { name:'Profile',         desc:'Your account info',   icon:'🙍', bg:'#F0FDF4', roles:['viewer','editor','admin'] },
+];
+
+let users = [
+  { email:'admin@demo.com',  password:'Admin123!',  firstName:'Alex',   lastName:'Admin',  role:'admin'  },
+  { email:'editor@demo.com', password:'Editor123!', firstName:'Eva',    lastName:'Editor', role:'editor' },
+  { email:'viewer@demo.com', password:'Viewer123!', firstName:'Victor', lastName:'Viewer', role:'viewer' },
+];
+
+let session = null, selectedRole = 'viewer';
+
+function hashPw(pw) {
+  let h = 5381;
+  for (let i = 0; i < pw.length; i++) h = ((h << 5) + h) ^ pw.charCodeAt(i);
+  return (h >>> 0).toString(16);
+}
+function genToken() {
+  const a = new Uint8Array(16);
+  crypto.getRandomValues(a);
+  return Array.from(a, b => b.toString(16).padStart(2,'0')).join('');
+}
+function validEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+function validPw(p)    { return p.length >= 8 && /[A-Z]/.test(p) && /[0-9]/.test(p); }
+
+function switchTab(t) {
+  document.getElementById('tab-login').classList.toggle('active', t === 'login');
+  document.getElementById('tab-register').classList.toggle('active', t === 'register');
+  document.getElementById('login-form').style.display    = t === 'login'    ? 'block' : 'none';
+  document.getElementById('register-form').style.display = t === 'register' ? 'block' : 'none';
+  document.getElementById('form-title').textContent = t === 'login' ? 'Welcome back' : 'Create account';
+  document.getElementById('form-sub').textContent   = t === 'login' ? 'Sign in to your account to continue.' : 'Fill in the details below to get started.';
+  clearMsg();
+}
+
+function showMsg(type, text) {
+  const icon = type === 'error' ? '⚠️' : '✅';
+  document.getElementById('msg-area').innerHTML =
+    `<div class="msg-box ${type}">${icon} ${text}</div>`;
+}
+function clearMsg() { document.getElementById('msg-area').innerHTML = ''; }
+
+function togglePw(id, btn) {
+  const inp = document.getElementById(id);
+  const vis = inp.type === 'password';
+  inp.type = vis ? 'text' : 'password';
+  btn.textContent = vis ? '🙈' : '👁️';
+}
+
+function checkStrength(pw) {
+  let s = 0;
+  if (pw.length >= 8)  s++;
+  if (pw.length >= 12) s++;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++;
+  if (/[0-9]/.test(pw))  s++;
+  if (/[^A-Za-z0-9]/.test(pw)) s++;
+  const L = [
+    { w:'0%',   bg:'#E5E7EB', t:'' },
+    { w:'25%',  bg:'#E24B4A', t:'Weak' },
+    { w:'50%',  bg:'#EF9F27', t:'Fair — add digits or symbols' },
+    { w:'75%',  bg:'#639922', t:'Good' },
+    { w:'100%', bg:'#1D9E75', t:'Strong ✓' },
+  ];
+  const l = L[Math.min(s, 4)];
+  document.getElementById('str-fill').style.width      = l.w;
+  document.getElementById('str-fill').style.background = l.bg;
+  document.getElementById('str-label').textContent     = l.t;
+  document.getElementById('str-label').style.color     = l.bg;
+}
+
+function selectRole(btn) {
+  document.querySelectorAll('.role-pill').forEach(p => p.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedRole = btn.dataset.role;
+}
+
+function fillDemo(email, pw) {
+  document.getElementById('l-email').value = email;
+  document.getElementById('l-pass').value  = pw;
+  clearMsg();
+}
+
+function doLogin() {
+  const email = document.getElementById('l-email').value.trim();
+  const pw    = document.getElementById('l-pass').value;
+  if (!email || !pw)      { showMsg('error', 'Please fill in all fields.'); return; }
+  if (!validEmail(email)) { showMsg('error', 'Please enter a valid email address.'); return; }
+  const user = users.find(u => u.email === email && u.password === pw);
+  if (!user) { showMsg('error', 'Invalid email or password. Please try again.'); return; }
+  startSession(user);
+}
+
+function doRegister() {
+  const fn    = document.getElementById('r-fname').value.trim();
+  const ln    = document.getElementById('r-lname').value.trim();
+  const email = document.getElementById('r-email').value.trim();
+  const pw    = document.getElementById('r-pass').value;
+  const pw2   = document.getElementById('r-pass2').value;
+  if (!fn || !ln || !email || !pw || !pw2) { showMsg('error', 'Please fill in all fields.'); return; }
+  if (!validEmail(email)) { showMsg('error', 'Please enter a valid email address.'); return; }
+  if (!validPw(pw))       { showMsg('error', 'Password must be 8+ characters with an uppercase letter and a number.'); return; }
+  if (pw !== pw2)         { showMsg('error', 'Passwords do not match.'); return; }
+  if (users.find(u => u.email === email)) { showMsg('error', 'An account with this email already exists.'); return; }
+  const u = { email, password: pw, passwordHash: hashPw(pw), firstName: fn, lastName: ln, role: selectedRole };
+  users.push(u);
+  showMsg('success', `Account created! Signing you in as ${fn}…`);
+  setTimeout(() => startSession(u), 700);
+}
+
+function startSession(user) {
+  session = { user, token: genToken(), expires: Date.now() + 30 * 60 * 1000 };
+  renderDashboard(user);
+  document.getElementById('auth-card').style.display      = 'none';
+  document.getElementById('dashboard-card').style.display = 'block';
+}
+
+function doLogout() {
+  session = null;
+  document.getElementById('dashboard-card').style.display = 'none';
+  document.getElementById('auth-card').style.display      = 'block';
+  document.getElementById('l-email').value = '';
+  document.getElementById('l-pass').value  = '';
+  clearMsg();
+  switchTab('login');
+}
+
+function renderDashboard(user) {
+  document.getElementById('d-avatar').textContent  = (user.firstName[0] + user.lastName[0]).toUpperCase();
+  document.getElementById('d-name').textContent    = `${user.firstName} ${user.lastName}`;
+  document.getElementById('d-welcome').textContent = `Welcome back, ${user.firstName}!`;
+  document.getElementById('d-token').textContent   = session.token.slice(0, 12) + '…';
+  const tag = document.getElementById('d-role-tag');
+  tag.textContent = user.role.charAt(0).toUpperCase() + user.role.slice(1);
+  tag.className   = `role-tag ${user.role}`;
+  document.getElementById('routes-grid').innerHTML = ROUTES.map(r => {
+    const ok = r.roles.includes(user.role);
+    return `
+      <div class="route-card ${ok ? 'accessible' : 'locked'}"
+           ${ok ? `onclick="guardRoute('${r.name}')"` : `title="Requires: ${r.roles[0]}+"`}>
+        <div class="route-icon" style="background:${r.bg}">${r.icon}</div>
+        <div class="route-name">${r.name}</div>
+        <div class="route-desc">${r.desc}</div>
+        ${!ok ? `<div class="lock-chip">🔒 ${r.roles[0]}+ only</div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+function guardRoute(name) {
+  if (!session) { alert('Not authenticated.'); return; }
+  if (Date.now() > session.expires) { alert('Session expired. Please sign in again.'); doLogout(); return; }
+  const r = ROUTES.find(x => x.name === name);
+  if (!r.roles.includes(session.user.role)) { alert(`Access denied.\nThis route requires: ${r.roles[0]}+`); return; }
+  alert(`✅ Access granted to "${name}"\nRole: ${session.user.role}\nToken: ${session.token.slice(0,16)}…`);
+}
+</script>
+</body>
+</html>
